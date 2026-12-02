@@ -1,40 +1,40 @@
-# OpenWatch vs Gadgetbridge vs companion custom — output subagent
+# OpenWatch vs Gadgetbridge vs custom companion — subagent output
 
-Fonte: subagent `ses_dcd2914a6ffeyFj0OjjLFiMehD` (2026-12-01). Ricerca web; da validare su device.
+Source: subagent `ses_dcd2914a6ffeyFj0OjjLFiMehD` (2026-12-01). Web research; to be validated on device.
 
 ## Executive summary
 
-- **Hale-MTU/OpenWatch non è adatto come base** per H20/M99 Android 8.1 full-Android: target Garmin/Wear OS/Xiaomi S400; watch app richiede Wear OS 3+; scrive in Health Connect, ma non per questo tipo di watch custom.
-- **OpenVitals** legge principalmente da **Health Connect** sul telefono (Android, local-first). Se i dati arrivano in Health Connect, OpenVitals li può leggere.
-- **Health Connect sul watch Android 8.1**: non percorso pratico (HC app richiede Android 9+; Android 14+ integrato). Il watch deve essere sorgente; il **telefono Android 16** è il posto giusto per Health Connect.
-- **Raccomandazione**:
-  - **Opzione A (MVP per obiettivo OpenVitals)**: `Watch APK (Android 8.1) -> DB locale -> sync -> Phone companion -> Health Connect -> OpenVitals`.
-  - **Opzione B (se vuoi ecosistema GB)**: `Watch APK -> protocollo custom -> Gadgetbridge (nuovo DeviceSupport) -> DB GB -> Health Connect export -> OpenVitals`. Più lavoro integrazione GB, ma riusi UI/sync/export GB.
+- **Hale-MTU/OpenWatch is not suitable as a base** for H20/M99 full-Android Android 8.1: it targets Garmin/Wear OS/Xiaomi S400; the watch app requires Wear OS 3+; it writes to Health Connect, but not for this kind of custom watch.
+- **OpenVitals** primarily reads from **Health Connect** on the phone (Android, local-first). If data arrives in Health Connect, OpenVitals can read it.
+- **Health Connect on the Android 8.1 watch**: not a practical path (HC app requires Android 9+; Android 14+ integrated). The watch must be the source; the **Android 16 phone** is the right place for Health Connect.
+- **Recommendation**:
+  - **Option A (MVP for the OpenVitals goal)**: `Watch APK (Android 8.1) -> local DB -> sync -> Phone companion -> Health Connect -> OpenVitals`.
+  - **Option B (if you want the GB ecosystem)**: `Watch APK -> custom protocol -> Gadgetbridge (new DeviceSupport) -> GB DB -> Health Connect export -> OpenVitals`. More GB integration work, but you reuse GB UI/sync/export.
 
-## Disambiguazione OpenWatch
+## OpenWatch disambiguation
 
-| Progetto | Cos’è | Fit H20/M99 |
+| Project | What it is | Fit for H20/M99 |
 |---|---|---|
-| **Hale-MTU/OpenWatch** | Bridge device->Health Connect per Garmin/Wear OS/S400 | **Basso** |
-| **SMotlaq/open-watch** | Hardware/firmware smartwatch DIY STM32 | **Non rilevante** |
+| **Hale-MTU/OpenWatch** | Device->Health Connect bridge for Garmin/Wear OS/S400 | **Low** |
+| **SMotlaq/open-watch** | DIY STM32 smartwatch hardware/firmware | **Not relevant** |
 
-## Confronto
+## Comparison
 
-| Criterio | Gadgetbridge | Hale-MTU/OpenWatch | Companion custom + HC | Fork/adattamento GB |
+| Criterion | Gadgetbridge | Hale-MTU/OpenWatch | Custom companion + HC | Fork/adaptation of GB |
 |---|---|---|---|---|
-| Fit H20/M99 custom | Medio (serve device support interno) | Basso | Alto | Medio-alto |
-| Estendibilità | Nuovo DeviceType/Coordinator/Support | Non target | Massima | Architettura GB |
-| Health Connect | Sì, export integrato (da 0.89.0) | Sì, output principale | Sì, se implementato | Sì, ereditato |
-| Maturità | Alta | Media | Dipende | Dipende |
-| Licenza | AGPLv3 | AGPLv3+ | tua scelta | AGPLv3 se fork GB |
+| Fit for H20/M99 custom | Medium (requires internal device support) | Low | High | Medium-high |
+| Extensibility | New DeviceType/Coordinator/Support | Not targeted | Maximum | GB architecture |
+| Health Connect | Yes, integrated export (since 0.89.0) | Yes, main output | Yes, if implemented | Yes, inherited |
+| Maturity | High | Medium | Depends | Depends |
+| License | AGPLv3 | AGPLv3+ | your choice | AGPLv3 if GB fork |
 
-## Implicazioni per gadgetbridge-watch
+## Implications for gadgetbridge-watch
 
-- Watch Android 8.1: raccogli sensori + calcola metriche + DB locale + sync outbox.
-- Telefono: riceve sync e scrive Health Connect (direttamente o via GB export). OpenVitals legge da HC.
-- BP cuffless/SpO2/sleep da raw: alto rischio accuratezza; salvare raw+aggregati+provenance, marcare stime non mediche.
+- Android 8.1 watch: collect sensors + compute metrics + local DB + sync outbox.
+- Phone: receives sync and writes to Health Connect (directly or via GB export). OpenVitals reads from HC.
+- Cuffless BP/SpO2/sleep from raw: high accuracy risk; save raw+aggregates+provenance, mark estimates as non-medical.
 
-## Fonti principali
+## Main sources
 - Gadgetbridge: https://gadgetbridge.org/ , https://gadgetbridge.org/basics/integrations/health-connect , https://gadgetbridge.org/internals/development/new-gadget
 - OpenWatch: https://github.com/Hale-MTU/OpenWatch , https://f-droid.org/en/packages/tech.mmarca.openwatch
 - OpenVitals: https://www.openvitals.health/en , https://docs.openvitals.health/ , https://docs.openvitals.health/app/install

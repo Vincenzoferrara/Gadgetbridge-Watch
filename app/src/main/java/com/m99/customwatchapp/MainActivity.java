@@ -50,9 +50,9 @@ public class MainActivity extends AppCompatActivity {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final ExecutorService dbExec = Executors.newSingleThreadExecutor();
     private volatile String latestHrText = "--";
-    private volatile String latestHrMeta = "nessun dato";
+    private volatile String latestHrMeta = "no data";
     private volatile String latestStepsText = "--";
-    private volatile String latestStepsMeta = "nessun dato";
+    private volatile String latestStepsMeta = "no data";
     private volatile String capsText = "-";
 
     private final Runnable refreshRunnable = new Runnable() {
@@ -85,7 +85,7 @@ public class MainActivity extends AppCompatActivity {
         // --- Top buttons ---
         TextView title = boldText("Gadgetbridge Watch", 18);
         root.addView(title);
-        statusView = normalText("Avvio...", 13);
+        statusView = normalText("Starting...", 13);
         root.addView(statusView);
         root.addView(space(dp(8)));
 
@@ -105,19 +105,19 @@ public class MainActivity extends AppCompatActivity {
         btnRow.addView(refreshBtn, bp2);
         root.addView(btnRow);
 
-        root.addView(sectionTitle("Metriche live (confronto GB)"));
+        root.addView(sectionTitle("Live metrics (compare with GB)"));
         LinearLayout metrics = card();
-        hrMetaView = normalText("Battiti (HR)", 12);
+        hrMetaView = normalText("Heart rate (HR)", 12);
         hrMetaView.setGravity(Gravity.CENTER_HORIZONTAL);
         hrValueView = boldText("--", 30);
         hrValueView.setGravity(Gravity.CENTER_HORIZONTAL);
-        hrLastView = normalText("nessun dato", 11);
+        hrLastView = normalText("no data", 11);
         hrLastView.setGravity(Gravity.CENTER_HORIZONTAL);
-        stepsMetaView = normalText("Passi", 12);
+        stepsMetaView = normalText("Steps", 12);
         stepsMetaView.setGravity(Gravity.CENTER_HORIZONTAL);
         stepsValueView = boldText("--", 30);
         stepsValueView.setGravity(Gravity.CENTER_HORIZONTAL);
-        stepsLastView = normalText("nessun dato", 11);
+        stepsLastView = normalText("no data", 11);
         stepsLastView.setGravity(Gravity.CENTER_HORIZONTAL);
         metrics.addView(hrMetaView);
         metrics.addView(hrValueView);
@@ -126,13 +126,13 @@ public class MainActivity extends AppCompatActivity {
         metrics.addView(space(dp(8)));
         metrics.addView(stepsMetaView);
         metrics.addView(stepsValueView);
-        metrics.addView(hrMetaView2("passi totali"));
+        metrics.addView(hrMetaView2("total steps"));
         metrics.addView(stepsLastView);
         root.addView(metrics);
 
-        root.addView(sectionTitle("Impostazioni"));
+        root.addView(sectionTitle("Settings"));
         LinearLayout settings = card();
-        settings.addView(normalText("Intervallo lettura battiti (HR)", 13));
+        settings.addView(normalText("Heart rate reading interval (HR)", 13));
         LinearLayout hrRow = new LinearLayout(this);
         hrRow.setOrientation(LinearLayout.HORIZONTAL);
         hrRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -147,10 +147,10 @@ public class MainActivity extends AppCompatActivity {
         hrRow.addView(hrIntervalView);
         hrRow.addView(plus);
         settings.addView(hrRow);
-        settings.addView(normalText("Usato per confronto con GB sul telefono.", 11));
+        settings.addView(normalText("Used for comparison with GB on the phone.", 11));
         root.addView(settings);
 
-        root.addView(sectionTitle("Sensori / capability"));
+        root.addView(sectionTitle("Sensors / capabilities"));
         LinearLayout capsCard = card();
         capsView = normalText("-", 12);
         capsCard.addView(capsView);
@@ -197,20 +197,20 @@ public class MainActivity extends AppCompatActivity {
     private void refreshAsync() {
         dbExec.execute(() -> {
             WatchForegroundService svc = WatchForegroundService.getInstance();
-            String hr = "--", hrMeta = "nessun dato";
-            String steps = "--", stepsMeta = "nessun dato";
+            String hr = "--", hrMeta = "no data";
+            String steps = "--", stepsMeta = "no data";
             String caps = "-";
             try {
                 if (svc != null && svc.getDatabase() != null) {
                     SampleEntity hrS = svc.getDatabase().watchDao().getLatestSample("heart_rate");
                     if (hrS != null && hrS.valueNum != null) {
                         hr = String.format(Locale.US, "%.0f", hrS.valueNum);
-                        hrMeta = "ultimo: " + age(hrS.ts) + " fa";
+                        hrMeta = "last: " + age(hrS.ts) + " ago";
                     }
                     SampleEntity stS = svc.getDatabase().watchDao().getLatestSample("steps");
                     if (stS != null && stS.valueNum != null) {
                         steps = String.format(Locale.US, "%.0f", stS.valueNum);
-                        stepsMeta = "ultimo: " + age(stS.ts) + " fa";
+                        stepsMeta = "last: " + age(stS.ts) + " ago";
                     }
                 }
                 if (svc != null && svc.getCapabilities() != null) {
@@ -243,10 +243,10 @@ public class MainActivity extends AppCompatActivity {
         int hrSec = svc != null ? svc.getHrIntervalSec() : getSharedPreferences(WatchForegroundService.PREFS, MODE_PRIVATE).getInt(WatchForegroundService.PREF_HR_INTERVAL_SEC, WatchForegroundService.DEFAULT_HR_INTERVAL_SEC);
 
         StringBuilder st = new StringBuilder();
-        st.append(svc != null ? "Servizio: ON" : "Servizio: OFF");
+        st.append(svc != null ? "Service: ON" : "Service: OFF");
         st.append(" | BLE: ").append(svc != null && svc.isBleStarted() ? "ON" : "OFF");
         st.append("\nHTTP: ").append(httpRunning ? "ON " + getLocalIpv4() + ":" + svc.getHttpPort() : "OFF");
-        if (svc != null) st.append("\nUltimo: ").append(svc.getLastLog());
+        if (svc != null) st.append("\nLast: ").append(svc.getLastLog());
         statusView.setText(st.toString());
         httpToggleBtn.setText(httpRunning ? "Stop HTTP" : "Start HTTP");
 

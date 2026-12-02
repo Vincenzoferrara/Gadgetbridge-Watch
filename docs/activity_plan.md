@@ -1,103 +1,103 @@
-# Activity Recognition - Piano e scheletro v0
+# Activity Recognition - Plan and v0 Skeleton
 
-## Obiettivo
-Riconoscere attività base (`still`, `walking`, `running`, `unknown`) con **inizio e fine sessione** sul watch H20/M99 (Android 8.1, API 27), persisterle localmente e integrarle nel protocollo v0 Gadgetbridge custom, senza inviare accelerometro grezzo a GB.
+## Objective
+Recognize basic activities (`still`, `walking`, `running`, `unknown`) with **session start and end** on the H20/M99 watch (Android 8.1, API 27), persist them locally, and integrate them into the Gadgetbridge custom v0 protocol, without sending raw accelerometer data to GB.
 
-## Ricerca rapida (fonti)
+## Quick research (sources)
 
 - Android Developers - Detect when users start or end an activity (Activity Recognition Transition API): https://developer.android.com/develop/sensors-and-location/location/transitions  
-  - Transition API richiede dipendenza Google Location/Activity Recognition (`com.google.android.gms:play-services-location`) e permission `com.google.android.gms.permission.ACTIVITY_RECOGNITION`.
+  - The Transition API requires the Google Location/Activity Recognition dependency (`com.google.android.gms:play-services-location`) and the `com.google.android.gms.permission.ACTIVITY_RECOGNITION` permission.
 - Android Developers - ActivityRecognitionClient API reference: https://developers.google.com/android/reference/com/google/android/gms/location/ActivityRecognitionClient  
-  - Conferma `requestActivityTransitionUpdates(...)` / `removeActivityTransitionUpdates(...)` su Play Services.
+  - Confirms `requestActivityTransitionUpdates(...)` / `removeActivityTransitionUpdates(...)` on Play Services.
 - Android Developers - Sensors Overview: https://developer.android.com/develop/sensors-and-location/sensors/sensors_overview  
-  - Accelerometro disponibile via SensorManager; approccio on-device possibile senza Play Services.
+  - The accelerometer is available via SensorManager; an on-device approach is possible without Play Services.
 - Stack Overflow - ACTIVITY_RECOGNITION permission on API 28 and lower: https://stackoverflow.com/questions/62360296/android-activity-recognition-permission-missing  
-  - Sotto API 29 il permesso è gestito come `com.google.android.gms.permission.ACTIVITY_RECOGNITION` (legacy Play Services). [Verifica pratica su device target: UNKNOWN]
+  - Below API 29, the permission is handled as `com.google.android.gms.permission.ACTIVITY_RECOGNITION` (legacy Play Services). [Practical verification on target device: UNKNOWN]
 
-## Scelte
+## Decisions
 
-### 1) Approccio primario: euristico on-device (default)
-**Scelto**: `ActivityCollector` (`derived_accel`) basato su `Sensor.TYPE_ACCELEROMETER` + state machine a finestre.
+### 1) Primary approach: on-device heuristic (default)
+**Chosen**: `ActivityCollector` (`derived_accel`) based on `Sensor.TYPE_ACCELEROMETER` + window-based state machine.
 
-Motivi:
-- Funziona su API 27 senza dipendenza hard da Google Play Services.
-- Compatibile con vincolo "accelerometro non inviato a GB": solo sessioni start/end vengono emesse.
-- Capability-based: se accelerometro non disponibile, capability `activity` risulta unsupported.
+Reasons:
+- Works on API 27 without a hard dependency on Google Play Services.
+- Compatible with the "accelerometer not sent to GB" constraint: only start/end sessions are emitted.
+- Capability-based: if the accelerometer is not available, the `activity` capability is unsupported.
 
-Algoritmo v1 (euristico, best-effort, non medical-grade):
-- finestra 5s, calcolo varianza magnitudine accelerazione;
-- classificazione: `still` (varianza bassa), `walking` (media), `running` (alta), altrimenti `unknown`;
-- transizione solo dopo N finestre consecutive (debounce);
-- durata minima sessione per ridurre flapping;
-- emissione `SensorReading` con `sensor="activity"`, `state=start|end`, `start_ts/end_ts/duration_ms`, confidence.
+v1 algorithm (heuristic, best-effort, not medical-grade):
+- 5s window, compute acceleration magnitude variance;
+- classification: `still` (low variance), `walking` (medium), `running` (high), otherwise `unknown`;
+- transition only after N consecutive windows (debounce);
+- minimum session duration to reduce flapping;
+- emit `SensorReading` with `sensor="activity"`, `state=start|end`, `start_ts/end_ts/duration_ms`, confidence.
 
-### 2) Approccio opzionale/futuro: Google Activity Recognition Transition API
-**Non implementato ora** come dipendenza. Può essere aggiunto come collector opzionale capability-based se Play Services è presente.
+### 2) Optional/future approach: Google Activity Recognition Transition API
+**Not implemented now** as a dependency. It can be added as an optional capability-based collector if Play Services is present.
 
-Limiti/UNKNOWN:
-- [UNKNOWN] Disponibilità reale di Play Services sul target M99/H20.
-- [UNKNOWN] Accuratezza/latenza su questo specifico hardware/wrist placement.
-- Aggiunge dipendenza e comportamento diverso per device senza GMS.
+Limitations/UNKNOWN:
+- [UNKNOWN] Actual availability of Play Services on the M99/H20 target.
+- [UNKNOWN] Accuracy/latency on this specific hardware/wrist placement.
+- Adds a dependency and different behavior for devices without GMS.
 
-### 3) Modello dati
-Aggiunta `ActivitySessionEntity` (Room, tabella `activity_sessions`):
+### 3) Data model
+Added `ActivitySessionEntity` (Room, `activity_sessions` table):
 - `id`, `type`, `startTs`, `endTs`, `confidence`, `source`, `state(open/closed)`, `notes`, `synced`.
 
-`SampleEntity` estesa con campi opzionali sessione:
+`SampleEntity` extended with optional session fields:
 - `startTs`, `endTs`, `durationMs`, `state`.
 
-Room DB bumped `version 1 -> 2` con `fallbackToDestructiveMigration()` (accettabile in fase dev; distrugge DB locale su upgrade).
+Room DB bumped `version 1 -> 2` with `fallbackToDestructiveMigration()` (acceptable during dev; destroys the local DB on upgrade).
 
-### 4) Protocollo v0
-Aggiornato `docs/protocol_v0.md`:
-- aggiunto `activity` tra i tipi `sensor`;
-- aggiunta sezione 4.1 per campi sessione (`start_ts`, `end_ts`, `duration_ms`, `state`);
-- capability esempio include `activity` derived;
-- DB schema aggiornato con `activity_sessions` e nuovi campi sample.
+### 4) Protocol v0
+Updated `docs/protocol_v0.md`:
+- added `activity` among `sensor` types;
+- added section 4.1 for session fields (`start_ts`, `end_ts`, `duration_ms`, `state`);
+- capability example includes derived `activity`;
+- DB schema updated with `activity_sessions` and new sample fields.
 
-Le sessioni activity viaggiano come normali `sample` nel pipeline esistente (`sample_batch`/sync), quindi riusano DB+outbox+sync_ack senza nuovo meccanismo di trasporto.
+Activity sessions travel as normal `sample` messages in the existing pipeline (`sample_batch`/sync), so they reuse DB+outbox+sync_ack without a new transport mechanism.
 
-### 5) Gadgetbridge (mapping minimo)
-Lato GB `M99_CUSTOM_APK`:
-- `M99CustomApkProtocol.Sample` esteso per leggere `start_ts/end_ts/duration_ms/state`;
-- `M99CustomApkDeviceSupport.dispatchSample` gestisce `sensor=="activity"` con log esplicito.
+### 5) Gadgetbridge (minimal mapping)
+On the GB `M99_CUSTOM_APK` side:
+- `M99CustomApkProtocol.Sample` extended to read `start_ts/end_ts/duration_ms/state`;
+- `M99CustomApkDeviceSupport.dispatchSample` handles `sensor=="activity"` with explicit logging.
 
-Non è stato fatto mapping alla DB attività nativa GB (GloryFit/BaseActivitySummary) perché il modello semantico è diverso e richiede decisione esplicita. Questo è intenzionalmente minimo e graceful.
+No mapping to GB's native activity DB (GloryFit/BaseActivitySummary) was done because the semantic model is different and requires an explicit decision. This is intentionally minimal and graceful.
 
-## File toccati/aggiunti
+## Files touched/added
 
 Watch app:
-- `gadgetbridge-watch/app/src/main/java/com/m99/customwatchapp/db/ActivitySessionEntity.java` (nuovo)
-- `gadgetbridge-watch/app/src/main/java/com/m99/customwatchapp/sensors/ActivityCollector.java` (nuovo)
+- `gadgetbridge-watch/app/src/main/java/com/m99/customwatchapp/db/ActivitySessionEntity.java` (new)
+- `gadgetbridge-watch/app/src/main/java/com/m99/customwatchapp/sensors/ActivityCollector.java` (new)
 - `gadgetbridge-watch/app/src/main/java/com/m99/customwatchapp/db/WatchDatabase.java` (entity + version bump)
-- `gadgetbridge-watch/app/src/main/java/com/m99/customwatchapp/db/WatchDao.java` (query sessioni)
-- `gadgetbridge-watch/app/src/main/java/com/m99/customwatchapp/db/SampleEntity.java` (campi sessione opzionali)
-- `gadgetbridge-watch/app/src/main/java/com/m99/customwatchapp/sensors/SensorReading.java` (campi sessione opzionali)
-- `gadgetbridge-watch/app/src/main/java/com/m99/customwatchapp/sync/SyncManager.java` (serializza campi sessione)
-- `gadgetbridge-watch/app/src/main/java/com/m99/customwatchapp/sync/WatchForegroundService.java` (registra ActivityCollector, copia campi sessione)
-- `gadgetbridge-watch/docs/protocol_v0.md` (aggiornato)
+- `gadgetbridge-watch/app/src/main/java/com/m99/customwatchapp/db/WatchDao.java` (session queries)
+- `gadgetbridge-watch/app/src/main/java/com/m99/customwatchapp/db/SampleEntity.java` (optional session fields)
+- `gadgetbridge-watch/app/src/main/java/com/m99/customwatchapp/sensors/SensorReading.java` (optional session fields)
+- `gadgetbridge-watch/app/src/main/java/com/m99/customwatchapp/sync/SyncManager.java` (serializes session fields)
+- `gadgetbridge-watch/app/src/main/java/com/m99/customwatchapp/sync/WatchForegroundService.java` (registers ActivityCollector, copies session fields)
+- `gadgetbridge-watch/docs/protocol_v0.md` (updated)
 
-Gadgetbridge (minimo, appropriato):
+Gadgetbridge (minimal, appropriate):
 - `gadgetbridge/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/devices/m99_custom_apk/M99CustomApkProtocol.java`
 - `gadgetbridge/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/devices/m99_custom_apk/M99CustomApkDeviceSupport.java`
 
-## Limiti e [UNKNOWN]
+## Limitations and [UNKNOWN]
 
-- [UNKNOWN] **Nessuna build/esecuzione eseguita** (richiesto: no build/deploy). Possibili errori di compilazione o integrazione runtime non rilevati.
-- [UNKNOWN] **Accuratezza classificazione** su H20/M99 reale: soglie euristiche non tarate sul device.
-- [UNKNOWN] **Disponibilità/qualità accelerometro** e frequenza eventi sul firmware stock.
-- [UNKNOWN] **Consumo batteria** dell'ascolto accelerometro continuo nel foreground service.
-- [UNKNOWN] **Gestione sessioni aperte al riavvio/crash**: non c'è ancora una recovery esplicita delle sessioni `open` al boot (può lasciare sessioni aperte).
-- [UNKNOWN] **Play Services Transition API** sul watch: se assente, l'opzione Google non è utilizzabile.
-- Mapping GB per `activity` è solo log; non crea ancora `BaseActivitySummary`/workout/GloryFit activity samples.
-- Nessuna deduplica semantica lato GB per start/end della stessa sessione (solo log).
-- Nessun controllo permessi runtime specifico per activity recognition aggiunto (accelerometro normale non richiede runtime permission pericolosa; `BODY_SENSORS` già presente nel manifest per sensori HR).
+- [UNKNOWN] **No build/execution performed** (required: no build/deploy). Possible undetected compile or runtime integration errors.
+- [UNKNOWN] **Classification accuracy** on real H20/M99: heuristic thresholds not tuned on the device.
+- [UNKNOWN] **Accelerometer availability/quality** and event frequency on the stock firmware.
+- [UNKNOWN] **Battery consumption** of continuous accelerometer listening in the foreground service.
+- [UNKNOWN] **Handling open sessions on reboot/crash**: there is no explicit recovery yet for `open` sessions at boot (may leave open sessions).
+- [UNKNOWN] **Play Services Transition API** on the watch: if absent, the Google option is not usable.
+- GB mapping for `activity` is only logging; it does not yet create `BaseActivitySummary`/workout/GloryFit activity samples.
+- No semantic deduplication on the GB side for start/end of the same session (only logging).
+- No specific runtime permission check added for activity recognition (the normal accelerometer does not require a dangerous runtime permission; `BODY_SENSORS` is already present in the manifest for HR sensors).
 
-## Prossimi passi consigliati
+## Recommended next steps
 
-1. Build `:app:assembleDebug` watch + test unitari minimi per serializzazione/protocollo.
-2. Aggiungere recovery sessioni `open` al boot/service start (chiusura con reason `service_restart`).
-3. Tarare soglie con log reali (varianza/media/step count se disponibile).
-4. Valutare collector opzionale Play Services Transition API se GMS presente (capability-based).
-5. Definire mapping GB `activity` -> modello GB (probabile `BaseActivitySummary` o evento custom) dopo decisione semantica.
-6. Aggiungere test GB per parsing campi sessione e dispatch `activity`.
+1. Build `:app:assembleDebug` watch + minimal unit tests for serialization/protocol.
+2. Add recovery for `open` sessions at boot/service start (close with reason `service_restart`).
+3. Tune thresholds with real logs (variance/mean/step count if available).
+4. Evaluate an optional Play Services Transition API collector if GMS is present (capability-based).
+5. Define GB `activity` mapping -> GB model (likely `BaseActivitySummary` or custom event) after semantic decision.
+6. Add GB tests for session field parsing and `activity` dispatch.

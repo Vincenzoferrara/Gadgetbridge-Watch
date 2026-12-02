@@ -1,42 +1,42 @@
 # XDA SL8541E — launcher & install claims (read-only)
 
-Fonte: subagent `ses_dcd2914a8ffeW3IzJg5bx1jt20` (2026-12-01). Thread: https://xdaforums.com/t/generic-sl8541e-sc8541e-information-about-generic-chinese-smartwatches-with-the-spreadtrum-unisoc-soc.4654255/
+Source: subagent `ses_dcd2914a8ffeW3IzJg5bx1jt20` (2026-12-01). Thread: https://xdaforums.com/t/generic-sl8541e-sc8541e-information-about-generic-chinese-smartwatches-with-the-spreadtrum-unisoc-soc.4654255/
 
-## Copertura
-- Pagine fetchate direttamente: 1,7,36. Cache locali tool-output ispezionate. **Non esaustivo (36 pagine dichiarate; 403/timeout possibili).**
+## Coverage
+- Pages fetched directly: 1,7,36. Local tool-output caches inspected. **Not exhaustive (36 pages declared; 403/timeouts possible).**
 
-## Launcher menzionati
+## Launchers mentioned
 
-| Launcher | Evidenza | Versione | Pro/contro | Compatibilità SL8541E/8.1/rotondo | Etichetta |
+| Launcher | Evidence | Version | Pros/cons | SL8541E/8.1/round compatibility | Label |
 |---|---|---|---|---|---|
-| **Universal Launcher (New Gen)** | #125 fallback dopo fail DwNewLauncher3; #139 allegati + cartella clockskin | 3.2.2 (nome allegato) | Pro: workaround clockskin/fallback. Contro: stabilità/sensori non dettagliati | Usato nel thread su watch SL8541E; non confermato esplicitamente 8.1/rotondo | [OSSERVAZIONE thread] |
-| **ClockSkinCoco / Clockskin Transfer** | #139 insieme a Universal Launcher | 3.6.1 / 1.4 | Watchface clockskin; dipende da launcher | Non specificata | [OSSERVAZIONE thread] |
-| **DwNewLauncher3** (stock) | #21/#22/#23/#24/#26/#40/#125; priv-app/system | non esplicita | Pro: UI stock fluida (#125). Contro: install fallisce spesso, priv-app, possibile root | Provenienza SL8541E/8.1 ma cross-device non confermata; fallimenti | [OSSERVAZIONE thread] |
-| **cronolauncher** (X8 Ultra) | #20 | non esplicita | Sicurezza non verificata, priv-app | Android 10 source; compatibilità 8.1/SL8541E non dichiarata | [OSSERVAZIONE thread] |
-| **Lawnchair** | cache frammentaria | non esplicita | Pro: “surprisingly well”. Contro: “body sensors dont work for me” | contesto thread; dettagli non chiari | [OSSERVAZIONE parziale cache] |
-| **Smart Launcher** | cache frammentaria H18/Vwar Core 3 | non esplicita | Pro: customizing/widget | non generalizzabile | [OSSERVAZIONE parziale cache] |
+| **Universal Launcher (New Gen)** | #125 fallback after DwNewLauncher3 failure; #139 attachments + clockskin folder | 3.2.2 (attachment name) | Pros: clockskin/fallback workaround. Cons: stability/sensors not detailed | Used in the thread on SL8541E watches; not explicitly confirmed for 8.1/round | [Thread observation] |
+| **ClockSkinCoco / Clockskin Transfer** | #139 together with Universal Launcher | 3.6.1 / 1.4 | Clockskin watchfaces; depends on launcher | Not specified | [Thread observation] |
+| **DwNewLauncher3** (stock) | #21/#22/#23/#24/#26/#40/#125; priv-app/system | not explicit | Pros: smooth stock UI (#125). Cons: install often fails, priv-app, possible root | SL8541E/8.1 provenance but cross-device not confirmed; failures | [Thread observation] |
+| **cronolauncher** (X8 Ultra) | #20 | not explicit | Security not verified, priv-app | Android 10 source; 8.1/SL8541E compatibility not declared | [Thread observation] |
+| **Lawnchair** | fragmentary cache | not explicit | Pros: “surprisingly well”. Cons: “body sensors dont work for me” | thread context; details unclear | [Partial cache observation] |
+| **Smart Launcher** | fragmentary cache H18/Vwar Core 3 | not explicit | Pros: customizing/widgets | not generalizable | [Partial cache observation] |
 
-## Metodi installazione citati (claim, non istruzioni)
+## Installation methods cited (claims, not instructions)
 
-| Metodo citato | Esito riportato | Etichetta |
+| Cited method | Reported outcome | Label |
 |---|---|---|
-| Estrarre/copiare APK sul watch e aprire con package installer | Suggerimento; non confermato successo | [OSSERVAZIONE thread] |
-| Rinominare 7z->apk / estrarre | Fallito per utente | [OSSERVAZIONE thread] |
-| Install APK condiviso | “invalid package” / “app not installed” | [OSSERVAZIONE thread] |
-| ADB install (#40) | Errore (screenshot non leggibile in cache) | [OSSERVAZIONE thread, dettaglio bloccato] |
-| Install launcher estratto priv-app (#125) | Fallito; fallback a Universal Launcher | [OSSERVAZIONE thread] |
-| Universal Launcher + cartella clockskin | Suggerimento | [OSSERVAZIONE thread] |
+| Extract/copy APK to the watch and open with package installer | Suggestion; no confirmed success | [Thread observation] |
+| Rename 7z->apk / extract | Failed for user | [Thread observation] |
+| Install shared APK | “invalid package” / “app not installed” | [Thread observation] |
+| ADB install (#40) | Error (screenshot not readable in cache) | [Thread observation, detail blocked] |
+| Install launcher extracted from priv-app (#125) | Failed; fallback to Universal Launcher | [Thread observation] |
+| Universal Launcher + clockskin folder | Suggestion | [Thread observation] |
 
-## Applicabilità H20/M99
+## Applicability to H20/M99
 
-| Vincolo H20/M99 | Impatto |
+| H20/M99 constraint | Impact |
 |---|---|
-| ADB disabilitato | Metodi ADB bloccati [INFERENZA] |
-| Porta 5555 chiusa | ADB rete chiuso [INFERENZA] |
-| Cavo 2-pin solo carica | Nessun ADB USB/data [INFERENZA] |
-| SSH `u0_a103` permessi limitati | Applicabilità non determinabile; permessi system/priv-app probabilmente insufficienti [UNKNOWN/INFERENZA prudente] |
-| Build user / ro.secure=1 / SELinux enforcing | Sostituire launcher priv-app/system ostacolato [INFERENZA] |
+| ADB disabled | ADB methods blocked [INFERENCE] |
+| Port 5555 closed | Network ADB closed [INFERENCE] |
+| 2-pin cable charging only | No USB/data ADB [INFERENCE] |
+| SSH `u0_a103` limited permissions | Applicability not determinable; system/priv-app permissions probably insufficient [UNKNOWN/cautious INFERENCE] |
+| User build / ro.secure=1 / SELinux enforcing | Replacing priv-app/system launcher hindered [INFERENCE] |
 
-## Raccomandazione prudente
-- Segnale migliore dal thread: **Universal Launcher New Gen 3.2.2** + ClockSkin (claim). Non confermato su H20/M99.
-- **Nessuna via di installazione confermata applicabile** allo stato attuale H20/M99. Serve verificare canale installabile disponibile (senza ADB/root/cavo dati) e permessi Home/default sotto SELinux enforcing.
+## Cautious recommendation
+- Best signal from the thread: **Universal Launcher New Gen 3.2.2** + ClockSkin (claim). Not confirmed on H20/M99.
+- **No confirmed installation path applicable** to the current H20/M99 state. Need to verify an available installable channel (without ADB/root/data cable) and Home/default permissions under SELinux enforcing.

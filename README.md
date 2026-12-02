@@ -1,54 +1,99 @@
 # Gadgetbridge Watch
 
-Scaffold APK Android per watch H20/M99 (Android 8.1, `minSdk/targetSdk 27`, `compileSdk 34`). Nome progetto: `gadgetbridge-watch`.
+A companion Android watch app for **M99/H20** watches (Android 8.1, `minSdk 27 / targetSdk 27`, `compileSdk 34`). It is designed to **replace the native/vendor Bluetooth app** and expose watch data to [Gadgetbridge](https://gadgetbridge.org/) through a custom BLE protocol.
 
-## Obiettivo
-- Leggere sensori locali del watch in modo capability-based (nessun sensore obbligatorio).
-- Esporre dati a Gadgetbridge tramite protocollo custom BLE GATT (NUS) JSON v0.
-- Mantenere DB locale come source of truth per storia giornata e sync incrementale con ack.
-- Non sostituire il supporto Hisport esistente in Gadgetbridge.
+## What It Does
 
-## Stato (scaffold)
-Implementato scheletro buildable (Java/Gradle, AndroidX, Room):
-- `db/`: `SampleEntity`, `OutboxEntity`, `DeviceStateEntity`, `WatchDao`, `WatchDatabase` (Room).
-- `sensors/`: `SensorCapability`, `SensorCollector`, `SensorReading`, `SensorManagerCollector` (skeleton), `BatteryCollector` (skeleton), `SensorRegistry`.
-- `protocol/`: `MessageType`, `Envelope`, `ProtocolCodec`, `ProtocolHandler` (hello/caps/sample/batch/sync/ack/cmd/error/ping/pong).
-- `ble/`: `NusGattServer` - NUS service, RX write, TX notify, reassembly line-based JSON, hook protocol handler.
-- `sync/`: `SyncManager` (sync_req/sync_ack su DB/outbox), `WatchForegroundService` (stub foreground, wiring componenti).
-- `MainActivity`: richiede permessi base, mostra capability rilevate, avvia foreground service.
+- Reads local watch sensors in a **capability-based** way (no sensor is mandatory; only available sensors are reported).
+- Exposes sensor data to Gadgetbridge over a custom **BLE GATT (Nordic UART Service)** JSON v0 protocol.
+- Keeps a local Room database as the source of truth for day history and incremental sync with acknowledgments.
+- Renders phone notifications forwarded by Gadgetbridge on the watch (WhatsApp-style compact layout).
+- Provides a local debug HTTP endpoint for status/logs/capabilities/samples.
 
-## Protocollo
-Spec draft: `docs/protocol_v0.md`.
-- Transport: BLE GATT Nordic UART Service (NUS).
-- Encoding: JSON UTF-8, envelope `v/type/msg_id/ts/src/payload`.
-- Sync: `sync_req` -> `sample_batch` -> `sync_ack`, outbox pulita solo dopo ack.
+## Supported Devices
+
+- **M99 / H20** (Android 8.1 watch)
+
+Other devices may work if they expose compatible Android sensors, but they are not officially supported yet. **Pull requests are welcome** for additional device support, sensor mappings, and protocol improvements.
+
+## Sensors
+
+The app implements support for all sensors that are available/exposed by the device through Android or supported local collectors:
+
+| Sensor | Source | Notes |
+|---|---|---|
+| Heart rate | `SensorManager` | Real-time, configurable interval |
+| Steps | `SensorManager` (`TYPE_STEP_COUNTER`) | Daily normalized count (cumulative-since-boot converted) |
+| Battery | System | Periodic/local collector |
+| Activity | Derived (accelerometer heuristic) | `still/walking/running/unknown`, not medical-grade |
+| Sleep | Derived (accelerometer actigraphy heuristic) | `sleep/sleep_stage`, not medical-grade |
+
+> **Note:** SpO2, sleep, and steps are only reported when the hardware/ROM actually exposes them. Heuristic activity/sleep estimates are **not medical-grade**.
+
+## Gadgetbridge Integration
+
+This app is intended to work with the **M99 Custom APK** Gadgetbridge device support (BLE NUS + JSON protocol v0). The phone-side support parses `hello`, `caps`, `sample`, `sample_batch`, `sync_*`, and forwards notifications to the watch.
+
+- Protocol spec: [`docs/protocol_v0.md`](docs/protocol_v0.md)
+- Transport: BLE GATT Nordic UART Service (NUS)
+- Encoding: UTF-8 JSON, line-delimited envelopes (`v/type/msg_id/ts/src/payload`)
+
+## Project Structure
+
+```text
+app/src/main/java/com/m99/customwatchapp/
+  MainActivity.java
+  ble/                 # NUS GATT server, TX/RX, line reassembly
+  db/                  # Room entities/DAO/database (samples, outbox, state, activity sessions)
+  debug/               # In-memory log store and debug HTTP server
+  notifications/       # Notification rendering and detail view
+  protocol/            # Envelope, message types, codec, handler
+  sensors/             # Capability-based collectors and normalized readings
+  sync/                # Foreground service and sync manager
+docs/
+  protocol_v0.md
+  ...
+```
 
 ## Build
-Da workspace `gadgetbridge-watch/`:
+
+From the `gadgetbridge-watch/` workspace:
 
 ```bash
 ./gradlew :app:assembleDebug
 ```
 
-Note: ambiente di questo task non ha eseguito build completa di rete; verificare dipendenze Gradle/AGP in locale.
+Output APK: `app/build/outputs/apk/debug/app-debug.apk`
 
-## Struttura
-```text
-app/src/main/java/com/m99/customwatchapp/
-  MainActivity.java
-  ble/NusGattServer.java
-  db/{SampleEntity,OutboxEntity,DeviceStateEntity,WatchDao,WatchDatabase}.java
-  protocol/{MessageType,Envelope,ProtocolCodec,ProtocolHandler}.java
-  sensors/{SensorCapability,SensorCollector,SensorReading,SensorManagerCollector,BatteryCollector,SensorRegistry}.java
-  sync/{SyncManager,WatchForegroundService}.java
-docs/protocol_v0.md
-```
+## Local Debug HTTP Server
 
-## Limitazioni/TODO
-- Chunking MTU robusto e protocollo `chunk` completo.
-- Permessi/runtime BLE per Android 12+ (se target futuro cambia).
-- Collector sensori reali H20/M99, calibrazione e qualità dati.
-- Persistenza/queue realtime più robusta, retry/backpressure.
-- Pairing/bonding/privacy, export debug locale.
-- Integrazione Gadgetbridge lato phone (device `M99_CUSTOM_APK`).
-- Nessun deploy ADB/device in questo task.
+When enabled from the app UI, the watch exposes:
+
+- `/status`
+- `/logs?tail=200`
+- `/caps`
+- `/samples?limit=50&since_id=0`
+- `/clear`
+- `/sensors`
+
+## Limitations / TODO
+
+- Robust MTU chunking and complete `chunk` protocol support.
+- Better permission/runtime handling for future Android target changes.
+- More vendor-specific sensor collectors for H20/M99 where Android SensorManager does not expose data.
+- Stronger realtime queue/retry/backpressure behavior.
+- Pairing/bonding/privacy hardening and local debug export.
+- Device validation on real hardware for every sensor path.
+
+## Contributing
+
+PRs are welcome. Especially useful contributions:
+
+- Support for additional watch models/devices
+- Sensor mappings for vendor HALs / proprietary sensor sources
+- Protocol improvements and Gadgetbridge interoperability fixes
+- Battery, stability, and sync reliability improvements
+
+## License
+
+See the repository license file if present; otherwise, license terms will be clarified by the repository owner.

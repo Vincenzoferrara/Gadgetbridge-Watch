@@ -1,31 +1,31 @@
-# Guida build APK Android 8.1 (H20/M99) — output subagent
+# Android 8.1 APK Build Guide (H20/M99) — subagent output
 
-Fonte: subagent `ses_dcd41b6b5ffcVbn3nbXj4ZexEn` (2026-12-01). Contenuto read-only/guida; nessuna modifica al device.
+Source: subagent `ses_dcd41b6b5ffcVbn3nbXj4ZexEn` (2026-12-01). Read-only/guide content; no changes made to the device.
 
-## Contesto workspace (osservato, sola lettura)
+## Workspace context (observed, read-only)
 
-Nel workspace sono già presenti `watch-apk/`, `gadgetbridge/`, `m99_reverse_engineering/`, e vari report. La guida sotto propone un **nuovo progetto watch app separato**, senza toccare i file esistenti. L’installazione APK sul dispositivo viene trattata come passaggio esterno già risolto.
+The workspace already contains `watch-apk/`, `gadgetbridge/`, `m99_reverse_engineering/`, and various reports. The guide below proposes a **new separate watch app project**, without touching existing files. APK installation on the device is treated as an already-resolved external step.
 
 ---
 
-## 1) Struttura progetto minima
+## 1) Minimal project structure
 
-### Scelte consigliate
+### Recommended choices
 
-| Voce | Consiglio | Motivazione |
+| Item | Recommendation | Rationale |
 |---|---|---|
-| Linguaggio | **Kotlin** (primario) o Java | Kotlin riduce boilerplate; Java va bene se il team lo preferisce. Per API 27 entrambi ok. |
-| `minSdk` | **27** | Target dedicato Android 8.1/Oreo MR1. Evita compatibilità inutile. |
-| `targetSdk` | **27** (iniziale) / 28 max se testato | Per device dedicato/vendor ROM, `targetSdk 27` riduce sorprese di behavior changes. Se si alza, verificare permessi/background/BLE. |
-| `compileSdk` | **34** (o 33) | Consente toolchain moderna; non cambia il runtime del device. Richiede AGP/JDK compatibili. |
-| AGP | 8.2+ | Con Gradle 8.2+. Verificare compatibilità con JDK 17. |
-| JDK | **17** | Standard per AGP moderno. |
-| Build system | Gradle Kotlin DSL (`build.gradle.kts`) o Groovy | Kotlin DSL più tipizzato; Groovy più diffuso negli esempi legacy. |
-| Dipendenze | Minime: AndroidX core/appcompat, lifecycle/service se serve | Evitare librerie pesanti sul watch. |
+| Language | **Kotlin** (primary) or Java | Kotlin reduces boilerplate; Java is fine if the team prefers it. Both are OK for API 27. |
+| `minSdk` | **27** | Dedicated target Android 8.1/Oreo MR1. Avoids unnecessary compatibility. |
+| `targetSdk` | **27** (initial) / 28 max if tested | For a dedicated device/vendor ROM, `targetSdk 27` reduces behavior-change surprises. If raised, verify permissions/background/BLE. |
+| `compileSdk` | **34** (or 33) | Enables a modern toolchain; does not change the device runtime. Requires compatible AGP/JDK. |
+| AGP | 8.2+ | With Gradle 8.2+. Verify compatibility with JDK 17. |
+| JDK | **17** | Standard for modern AGP. |
+| Build system | Gradle Kotlin DSL (`build.gradle.kts`) or Groovy | Kotlin DSL is more typed; Groovy is more common in legacy examples. |
+| Dependencies | Minimal: AndroidX core/appcompat, lifecycle/service if needed | Avoid heavy libraries on the watch. |
 
-> Nota: per un prototipo interno su ROM nota, si può anche usare `compileSdk 27/28` con toolchain vecchia, ma è scomodo. Meglio toolchain moderna, `targetSdk` prudente.
+> Note: for an internal prototype on a known ROM, you can also use `compileSdk 27/28` with an old toolchain, but it is inconvenient. Better a modern toolchain, prudent `targetSdk`.
 
-### Struttura minima
+### Minimal structure
 
 ```text
 h20-watch-app/
@@ -61,26 +61,26 @@ h20-watch-app/
                 └── drawable/ic_stat_watch.xml
 ```
 
-### Comandi di scaffolding (da shell)
+### Scaffolding commands (from shell)
 
 ```bash
-# Dal workspace
+# From the workspace
 cd "/mnt/home/Scaricati/test/smartwhatch rom"
 mkdir -p h20-watch-app/app/src/main/{java/com/example/h20watch/{sensor,service,ble},res/{layout,values,drawable}}
 cd h20-watch-app
 
-# Se hai Gradle installato: crea wrapper
+# If you have Gradle installed: create wrapper
 gradle wrapper --gradle-version 8.7
 
-# Oppure copia gradlew/gradle wrapper da un progetto Android esistente affidabile.
-# Poi inizializza i file Gradle/manifest come negli snippet sotto.
+# Or copy gradlew/gradle wrapper from a trusted existing Android project.
+# Then initialize the Gradle/manifest files as in the snippets below.
 ```
 
-> Android Studio “New Project (Empty Views Activity/No Activity)” genera la struttura più velocemente. Da CLI puro, crea i file manualmente e usa `./gradlew assembleDebug`.
+> Android Studio “New Project (Empty Views Activity/No Activity)” generates the structure faster. From pure CLI, create the files manually and use `./gradlew assembleDebug`.
 
 ---
 
-## 2) Gradle e Manifest essenziali
+## 2) Essential Gradle and Manifest
 
 ### `settings.gradle.kts` (root)
 
@@ -127,7 +127,7 @@ android {
     defaultConfig {
         applicationId = "com.example.h20watch"
         minSdk = 27          // Android 8.1 watch target
-        targetSdk = 27       // prudente per device dedicato; rivalutare dopo test
+        targetSdk = 27       // prudent for dedicated device; reassess after testing
         versionCode = 1
         versionName = "0.1.0"
     }
@@ -158,23 +158,23 @@ dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.activity:activity-ktx:1.9.2")
-    implementation("androidx.lifecycle:lifecycle-service:2.8.4") // opzionale, utile per LifecycleService
+    implementation("androidx.lifecycle:lifecycle-service:2.8.4") // optional, useful for LifecycleService
 
-    // Test minimi
+    // Minimal tests
     testImplementation("junit:junit:4.13.2")
 }
 ```
 
-> Dipendenze intenzionalmente minime. Nessuna libreria BLE obbligatoria: per GATT server si può usare API Android `BluetoothGattServer`. Nordic BLE library è utile soprattutto lato client/central; per peripheral/server semplice non è necessaria.
+> Dependencies intentionally minimal. No mandatory BLE library: for a GATT server you can use the Android `BluetoothGattServer` API. The Nordic BLE library is mainly useful on the client/central side; it is not necessary for a simple peripheral/server.
 
 ### `AndroidManifest.xml`
 
 ```xml
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- BLE: API 27. ACCESS_FINE_LOCATION spesso necessario per scan; 
-         per advertising/GATT server su alcune ROM può non essere richiesto,
-         ma dichiararlo evita sorprese e semplifica debug. -->
+    <!-- BLE: API 27. ACCESS_FINE_LOCATION often needed for scan;
+         for advertising/GATT server on some ROMs it may not be required,
+         but declaring it avoids surprises and simplifies debug. -->
     <uses-permission android:name="android.permission.BLUETOOTH" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
@@ -185,13 +185,13 @@ dependencies {
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
-    <!-- Sensori -->
+    <!-- Sensors -->
     <uses-permission android:name="android.permission.BODY_SENSORS" />
-    <!-- ACTIVITY_RECOGNITION esiste da API 29; su API 27 lo step counter
-         normalmente non richiede questo runtime permission. Verificare su vendor ROM. -->
+    <!-- ACTIVITY_RECOGNITION exists from API 29; on API 27 the step counter
+         usually does not require this runtime permission. Verify on vendor ROM. -->
 
-    <!-- Dichiarazioni feature: required=false per non bloccare install,
-         poi controllare a runtime. -->
+    <!-- Feature declarations: required=false to avoid blocking install,
+         then check at runtime. -->
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <uses-feature android:name="android.hardware.sensor.heartrate" android:required="false" />
     <uses-feature android:name="android.hardware.sensor.accelerometer" android:required="false" />
@@ -217,7 +217,7 @@ dependencies {
             android:enabled="true"
             android:exported="false" />
 
-        <!-- Opzionale: riavvio dopo boot -->
+        <!-- Optional: restart after boot -->
         <receiver
             android:name=".service.BootReceiver"
             android:enabled="true"
@@ -233,19 +233,19 @@ dependencies {
 
 ---
 
-## 3) Lettura sensori con `SensorManager`
+## 3) Sensor reading with `SensorManager`
 
-### Sensori tipici da verificare sul device
+### Typical sensors to verify on the device
 
-| Obiettivo | Tipo `Sensor` | Note |
+| Goal | `Sensor` type | Notes |
 |---|---|---|
-| Frequenza cardiaca | `Sensor.TYPE_HEART_RATE` | Richiede `BODY_SENSORS` runtime su API 23+. Vendor può usare HAL custom o non esporlo in modo standard. |
-| Accelerometro | `Sensor.TYPE_ACCELEROMETER` | Quasi sempre presente. |
-| Passi cumulativi | `Sensor.TYPE_STEP_COUNTER` | Contatore cumulativo da boot; non tutti i watch lo espongono. |
-| Passi/evento | `Sensor.TYPE_STEP_DETECTOR` | Eventi singoli. |
-| Battito raw/PPG | Spesso **non** standard | Molti watch usano driver/vendor service proprietari. |
+| Heart rate | `Sensor.TYPE_HEART_RATE` | Requires `BODY_SENSORS` runtime on API 23+. Vendor may use a custom HAL or not expose it in a standard way. |
+| Accelerometer | `Sensor.TYPE_ACCELEROMETER` | Almost always present. |
+| Cumulative steps | `Sensor.TYPE_STEP_COUNTER` | Cumulative counter since boot; not all watches expose it. |
+| Step/event | `Sensor.TYPE_STEP_DETECTOR` | Single events. |
+| Raw beat/PPG | Often **not** standard | Many watches use proprietary vendor drivers/services. |
 
-### Pattern minimo
+### Minimal pattern
 
 ```kotlin
 class SensorCollector(
@@ -269,7 +269,7 @@ class SensorCollector(
             sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL)
         }
         sensorManager.getDefaultSensor(Sensor.TYPE_HEART_RATE)?.also {
-            // HR può richiedere delay specifico; alcuni vendor ignorano il rate richiesto.
+            // HR may require a specific delay; some vendors ignore the requested rate.
             sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL)
         }
     }
@@ -286,12 +286,12 @@ class SensorCollector(
 }
 ```
 
-### Permessi runtime (API 27)
+### Runtime permissions (API 27)
 
 ```kotlin
 private val runtimePerms = arrayOf(
     Manifest.permission.BODY_SENSORS,
-    Manifest.permission.ACCESS_FINE_LOCATION, // utile per BLE scan/compatibilità
+    Manifest.permission.ACCESS_FINE_LOCATION, // useful for BLE scan/compatibility
 )
 
 fun hasAllPerms(ctx: Context) = runtimePerms.all {
@@ -302,22 +302,22 @@ fun hasAllPerms(ctx: Context) = runtimePerms.all {
 ActivityCompat.requestPermissions(this, runtimePerms, 1001)
 ```
 
-> Su Android 8.1, controllare il permesso prima di registrare HR. Se negato, degradare con grazia (accel/steps only).
+> On Android 8.1, check the permission before registering HR. If denied, degrade gracefully (accel/steps only).
 
 ---
 
-## 4) Foreground Service per raccolta continua
+## 4) Foreground Service for continuous collection
 
-Android 8.1 limita l’esecuzione in background: per raccolta continua usare un **foreground service** con notifica persistente.
+Android 8.1 limits background execution: for continuous collection use a **foreground service** with a persistent notification.
 
-### Regole chiave API 27
+### Key rules for API 27
 
-- Avviare con `ContextCompat.startForegroundService(...)` quando l’app non è in foreground.
-- Chiamare `startForeground(NOTIF_ID, notification)` entro ~5 secondi dal `onCreate/onStartCommand`.
-- Creare **Notification Channel** prima di `startForeground` (obbligatorio da API 26).
-- Il servizio può essere killato in condizioni di memoria/Doze/vendor aggressivo; progettare per ripartenza.
+- Start with `ContextCompat.startForegroundService(...)` when the app is not in the foreground.
+- Call `startForeground(NOTIF_ID, notification)` within ~5 seconds of `onCreate/onStartCommand`.
+- Create a **Notification Channel** before `startForeground` (required since API 26).
+- The service can be killed under memory/Doze/aggressive vendor conditions; design for restart.
 
-### Scheletro
+### Skeleton
 
 ```kotlin
 class SensorForegroundService : Service() {
@@ -328,7 +328,7 @@ class SensorForegroundService : Service() {
         createNotificationChannel()
         startForeground(NOTIF_ID, buildNotification("Collecting sensors"))
         collector = SensorCollector(this) { type, values, ts ->
-            // TODO: bufferizzare e inviare via BLE notify / log locale
+            // TODO: buffer and send via BLE notify / local log
         }
         collector.start()
     }
@@ -357,7 +357,7 @@ class SensorForegroundService : Service() {
         NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("H20 Watch")
             .setContentText(text)
-            .setSmallIcon(R.drawable.ic_stat_watch) // icona monocromatica
+            .setSmallIcon(R.drawable.ic_stat_watch) // monochrome icon
             .setOngoing(true)
             .build()
 
@@ -368,22 +368,22 @@ class SensorForegroundService : Service() {
 }
 ```
 
-> Per riavvio dopo boot: `BOOT_COMPLETED` receiver + avvio foreground service. Alcune ROM richiedono whitelist/autostart manuale; documentare come limitazione operativa.
+> For restart after boot: `BOOT_COMPLETED` receiver + foreground service start. Some ROMs require manual battery/autostart whitelist; document as an operational limitation.
 
 ---
 
-## 5) BLE GATT Server (peripheral) / Nordic UART / profilo custom
+## 5) BLE GATT Server (peripheral) / Nordic UART / custom profile
 
-### Scelta profilo
+### Profile choice
 
-| Opzione | Quando usarla | Pro |
+| Option | When to use it | Pros |
 |---|---|---|
-| **Nordic UART Service (NUS)** | Prototipo rapido, stream byte/JSON/CBOR | Semplice, molti tool/esp/client lo conoscono |
-| **Profilo GATT custom** | Integrazione stabile con Gadgetbridge/protocollo definito | Contratto chiaro, caratteristiche tipizzate, estensibile |
+| **Nordic UART Service (NUS)** | Rapid prototype, byte/JSON/CBOR stream | Simple, many tools/ESP/clients know it |
+| **Custom GATT profile** | Stable integration with Gadgetbridge/defined protocol | Clear contract, typed characteristics, extensible |
 
-**Raccomandazione pratica**: iniziare con **NUS-like** per validare trasporto, poi migrare a profilo custom con UUID propri e caratteristiche separate (HR, steps, accel batch, control, status).
+**Practical recommendation**: start with **NUS-like** to validate transport, then migrate to a custom profile with your own UUIDs and separate characteristics (HR, steps, accel batch, control, status).
 
-### Nordic UART UUID (noti)
+### Nordic UART UUIDs (known)
 
 ```kotlin
 object NusUuids {
@@ -394,18 +394,18 @@ object NusUuids {
 }
 ```
 
-### Checklist runtime BLE peripheral
+### BLE peripheral runtime checklist
 
-1. `BluetoothManager`/`BluetoothAdapter` presenti.
-2. `adapter.isMultipleAdvertisementSupported()` e/o `bluetoothLeAdvertiser != null`.
-3. Bluetooth abilitato.
-4. Permessi concessi.
-5. Aprire GATT server: `bluetoothManager.openGattServer(context, callback)`.
-6. Aggiungere service con caratteristiche.
-7. Avviare advertising con `AdvertiseSettings` + `AdvertiseData` (includere service UUID).
-8. Gestire `onDescriptorWriteRequest` per CCCD (notify abilitate).
+1. `BluetoothManager`/`BluetoothAdapter` present.
+2. `adapter.isMultipleAdvertisementSupported()` and/or `bluetoothLeAdvertiser != null`.
+3. Bluetooth enabled.
+4. Permissions granted.
+5. Open GATT server: `bluetoothManager.openGattServer(context, callback)`.
+6. Add service with characteristics.
+7. Start advertising with `AdvertiseSettings` + `AdvertiseData` (include service UUID).
+8. Handle `onDescriptorWriteRequest` for CCCD (notifications enabled).
 
-### Scheletro GATT server
+### GATT server skeleton
 
 ```kotlin
 class BleGattServerManager(private val ctx: Context) {
@@ -440,7 +440,7 @@ class BleGattServerManager(private val ctx: Context) {
             device: BluetoothDevice, requestId: Int, characteristic: BluetoothGattCharacteristic,
             preparedWrite: Boolean, responseNeeded: Boolean, offset: Int, value: ByteArray
         ) {
-            // RX: comando in ingresso dal telefono/Gadgetbridge
+            // RX: incoming command from phone/Gadgetbridge
             if (responseNeeded) {
                 gattServer?.sendResponse(device, requestId, BluetoothGatt.GATT_SUCCESS, 0, null)
             }
@@ -504,39 +504,39 @@ class BleGattServerManager(private val ctx: Context) {
 }
 ```
 
-> Questo è uno scheletro didattico: in produzione aggiungere code, MTU, frammentazione, stato connessione, retry `addService`, gestione `onMtuChanged`, e logging.
+> This is a didactic skeleton: in production add queues, MTU, fragmentation, connection state, `addService` retry, `onMtuChanged` handling, and logging.
 
 ---
 
-## 6) Limitazioni Android 8.1 / watch vendor
+## 6) Android 8.1 / vendor watch limitations
 
-| Area | Limitazione | Mitigazione |
+| Area | Limitation | Mitigation |
 |---|---|---|
-| Background execution | API 26+ limita servizi background | Foreground service + notifica; testare Doze/app standby. |
-| Boot/startup | Alcune ROM bloccano autostart | `BOOT_COMPLETED`, whitelist batteria/autostart vendor-specific. |
-| BLE peripheral | Non tutti i chipset/ROM supportano advertising/peripheral bene | Controllare `bluetoothLeAdvertiser`, `isMultipleAdvertisementSupported`; fallback a central-only o protocollo alternativo. |
-| BLE stability | Stack BLE vendor può essere fragile | Timeout, reconnect, piccole MTU, chunking, log estesi. |
-| Sensori HR/steps | Possono non essere esposti via `SensorManager` standard | Enumerare sensori reali; se assenti, serve integrazione vendor/HAL (fuori scope, dipende dal device). |
-| Permessi | `BODY_SENSORS` runtime; location per BLE in molti casi | Richiedere on-demand, spiegare all’utente, degradare. |
-| Battery | FG service + BLE + HR = consumo alto | Campionamento configurabile, batch, disable HR quando non serve. |
-| API 27 | No `FOREGROUND_SERVICE` typed come API 29+, no `BLUETOOTH_CONNECT/SCAN` API 31+ | Usare permessi legacy corretti; tenere targetSdk prudente. |
-| Multi-process/vendor services | ROM watch spesso ha servizi proprietari | Non assumere stessi comportamenti di un Pixel/AOSP. |
+| Background execution | API 26+ limits background services | Foreground service + notification; test Doze/app standby. |
+| Boot/startup | Some ROMs block autostart | `BOOT_COMPLETED`, vendor-specific battery/autostart whitelist. |
+| BLE peripheral | Not all chipsets/ROMs support advertising/peripheral well | Check `bluetoothLeAdvertiser`, `isMultipleAdvertisementSupported`; fallback to central-only or alternative protocol. |
+| BLE stability | Vendor BLE stack can be fragile | Timeouts, reconnect, small MTUs, chunking, extensive logging. |
+| HR/steps sensors | May not be exposed via standard `SensorManager` | Enumerate real sensors; if absent, vendor/HAL integration needed (out of scope, device-dependent). |
+| Permissions | `BODY_SENSORS` runtime; location for BLE in many cases | Request on-demand, explain to user, degrade. |
+| Battery | FG service + BLE + HR = high consumption | Configurable sampling, batching, disable HR when not needed. |
+| API 27 | No typed `FOREGROUND_SERVICE` like API 29+, no `BLUETOOTH_CONNECT/SCAN` API 31+ | Use correct legacy permissions; keep targetSdk prudent. |
+| Multi-process/vendor services | Watch ROMs often have proprietary services | Do not assume the same behavior as a Pixel/AOSP. |
 
-**Punto critico da validare presto**: supporto reale *peripheral/GATT server + advertising* sul H20/M99. Fare un POC minimo prima di costruire il protocollo completo.
+**Critical point to validate early**: real *peripheral/GATT server + advertising* support on H20/M99. Do a minimal POC before building the full protocol.
 
 ---
 
-## 7) Layout repo/cartelle consigliato nel workspace
+## 7) Recommended repo/folder layout in the workspace
 
-Dato che il workspace contiene già reverse engineering e Gadgetbridge, separare nettamente:
+Since the workspace already contains reverse engineering and Gadgetbridge, separate clearly:
 
 ```text
 /mnt/home/Scaricati/test/smartwhatch rom/
-├── gadgetbridge/                      # esistente: client Android/companion side
-├── m99_reverse_engineering/           # esistente: RE, log, esperimenti
-├── research/                          # esistente
-├── docs/                              # esistente
-├── watch-app/                         # NUOVO: app watch da installare sul H20/M99
+├── gadgetbridge/                      # existing: Android client/companion side
+├── m99_reverse_engineering/           # existing: RE, logs, experiments
+├── research/                          # existing
+├── docs/                              # existing
+├── watch-app/                         # NEW: watch app to install on H20/M99
 │   ├── README.md
 │   ├── build.gradle.kts
 │   ├── settings.gradle.kts
@@ -544,61 +544,61 @@ Dato che il workspace contiene già reverse engineering e Gadgetbridge, separare
 │   ├── gradle/wrapper/...
 │   └── app/
 │       └── src/main/...
-├── protocol/                          # NUOVO opzionale: spec condivisa watch<->phone
+├── protocol/                          # NEW optional: shared watch<->phone spec
 │   ├── README.md
 │   ├── gatt-profile.md
 │   └── examples/
-└── tools/                             # NUOVO opzionale: script test BLE/logcat
+└── tools/                             # NEW optional: BLE/logcat test scripts
     ├── ble_smoke_test.md
     └── adb_logcat.sh
 ```
 
-### Regole di separazione
+### Separation rules
 
-- **`watch-app/`**: solo codice APK watch (sensori, FG service, GATT server). Nessuna dipendenza da codice Gadgetbridge.
-- **`gadgetbridge/`**: modifiche lato companion in branch/fork separati; consuma la spec in `protocol/`.
-- **`protocol/`**: contratto neutrale (UUID, caratteristiche, payload, versioning). Questo evita accoppiamento “a caso”.
-- **`m99_reverse_engineering/`**: artefatti RE e prove; non diventa il codice di produzione.
+- **`watch-app/`**: only watch APK code (sensors, FG service, GATT server). No dependency on Gadgetbridge code.
+- **`gadgetbridge/`**: companion-side changes in separate branches/forks; consumes the spec in `protocol/`.
+- **`protocol/`**: neutral contract (UUIDs, characteristics, payload, versioning). This avoids “random” coupling.
+- **`m99_reverse_engineering/`**: RE artifacts and tests; does not become production code.
 
 ---
 
-## 8) Checklist implementazione
+## 8) Implementation checklist
 
 ### Setup
-- [ ] Creare `watch-app/` con struttura Gradle/Android.
-- [ ] Configurare `minSdk 27`, `targetSdk 27`, `compileSdk 34`, JDK 17.
-- [ ] Aggiungere icona notifica monocromatica (`ic_stat_watch`).
+- [ ] Create `watch-app/` with Gradle/Android structure.
+- [ ] Configure `minSdk 27`, `targetSdk 27`, `compileSdk 34`, JDK 17.
+- [ ] Add monochrome notification icon (`ic_stat_watch`).
 
-### Permessi e UX minima
-- [ ] Richiedere `BODY_SENSORS` e `ACCESS_FINE_LOCATION` a runtime.
-- [ ] Mostrare stato: permessi, sensori disponibili, BLE advertising, client connesso.
-- [ ] Gestire graceful degradation se un sensore manca.
+### Permissions and minimal UX
+- [ ] Request `BODY_SENSORS` and `ACCESS_FINE_LOCATION` at runtime.
+- [ ] Show status: permissions, available sensors, BLE advertising, connected client.
+- [ ] Handle graceful degradation if a sensor is missing.
 
-### Sensori
-- [ ] Enumerare sensori reali con `SensorManager.getSensorList(Sensor.TYPE_ALL)` al primo avvio.
-- [ ] Verificare presenza HR / accelerometro / step counter.
-- [ ] Loggare `onAccuracyChanged` per HR (spesso indica qualità/contatto).
+### Sensors
+- [ ] Enumerate real sensors with `SensorManager.getSensorList(Sensor.TYPE_ALL)` on first launch.
+- [ ] Verify presence of HR / accelerometer / step counter.
+- [ ] Log `onAccuracyChanged` for HR (often indicates quality/contact).
 
 ### Foreground service
-- [ ] Creare Notification Channel prima di `startForeground`.
-- [ ] Avviare servizio da Activity con `startForegroundService`.
-- [ ] Restituire `START_STICKY`; valutare riavvio boot.
-- [ ] Verificare comportamento con schermo spento/Doze.
+- [ ] Create Notification Channel before `startForeground`.
+- [ ] Start service from Activity with `startForegroundService`.
+- [ ] Return `START_STICKY`; evaluate boot restart.
+- [ ] Verify behavior with screen off/Doze.
 
 ### BLE GATT server
-- [ ] Verificare supporto peripheral/advertiser a runtime.
+- [ ] Verify peripheral/advertiser support at runtime.
 - [ ] GATT service + TX notify + RX write + CCCD.
-- [ ] Tracciare MTU e frammentare payload > MTU-3.
-- [ ] Definire payload versionato (es. `[ver][type][len][data]` o JSON solo in POC).
-- [ ] Test con nRF Connect / LightBlue prima di Gadgetbridge.
+- [ ] Track MTU and fragment payloads > MTU-3.
+- [ ] Define versioned payload (e.g., `[ver][type][len][data]` or JSON only in POC).
+- [ ] Test with nRF Connect / LightBlue before Gadgetbridge.
 
-### Qualità/diagnostica
-- [ ] Logging con tag coerente (`H20Watch`).
-- [ ] Export logcat: `adb logcat -s H20Watch`.
-- [ ] Test install manuale/ADB separatamente dal build.
-- [ ] POC: 1 sensore -> 1 notifica BLE -> verificato end-to-end.
+### Quality/diagnostics
+- [ ] Logging with consistent tag (`H20Watch`).
+- [ ] Logcat export: `adb logcat -s H20Watch`.
+- [ ] Test manual install/ADB separately from build.
+- [ ] POC: 1 sensor -> 1 BLE notification -> verified end-to-end.
 
-### Comandi utili
+### Useful commands
 
 ```bash
 # Build debug
@@ -608,7 +608,7 @@ cd "/mnt/home/Scaricati/test/smartwhatch rom/h20-watch-app"
 # APK output
 ls app/build/outputs/apk/debug/
 
-# Install (quando il canale di installazione è disponibile)
+# Install (when the installation channel is available)
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 # Log
@@ -616,9 +616,9 @@ adb logcat -c
 adb logcat -s H20Watch AndroidRuntime
 ```
 
-## Rischi principali (da validare subito)
+## Main risks (validate immediately)
 
-1. **BLE peripheral non supportato/instabile** sul chipset/ROM: blocca l’architettura GATT server.
-2. **HR/step non esposti via API standard**: potrebbe servire percorso vendor-specifico.
-3. **Kill aggressivo in background**: FG service potrebbe non bastare senza whitelist vendor.
-4. **Accoppiamento protocollo prematuro**: fissare prima una spec `protocol/` minima versionata prima di integrare Gadgetbridge.
+1. **BLE peripheral not supported/unstable** on chipset/ROM: blocks the GATT server architecture.
+2. **HR/step not exposed via standard APIs**: may require a vendor-specific path.
+3. **Aggressive background killing**: FG service may not be enough without vendor whitelist.
+4. **Premature protocol coupling**: first define a minimal versioned `protocol/` spec before integrating Gadgetbridge.
